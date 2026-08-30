@@ -49,16 +49,106 @@ Depending on the user's specific query, the system routes the data to one of two
 
 ---
 
+## Implementation
+
+A first working version of the local execution path described above now lives in
+this repository as a command line tool. Full instructions are in
+[`docs/SETUP.md`](docs/SETUP.md).
+
+### Quick start
+
+```bash
+pip install -e .
+
+# Verify the whole pipeline offline: this builds a short clip with FFmpeg,
+# slices it, routes it, and prints the bundle. No VLC and no API key needed.
+film-copilot selftest
+
+# Point VLC at the copilot, then pause a film and ask
+vlc --extraintf http --http-host 127.0.0.1 --http-port 8080 --http-password mypassword
+export FILM_COPILOT_VLC_PASSWORD=mypassword
+film-copilot doctor
+
+film-copilot ask "what did he actually say, I can't hear it"   # -> Engine 1
+film-copilot ask "why is that funny? is he being sarcastic?"   # -> Engine 2
+```
+
+### What happens on each invocation
+
+1. **Position.** `film_copilot/vlc_client.py` reads `requests/status.xml` and
+   `requests/playlist.xml` from VLC's HTTP interface to get the pause point and
+   the path of the file being played.
+2. **Capture.** `film_copilot/capture.py` calls FFmpeg to cut a 12 s audio slice
+   ending at the pause point, grab the paused frame plus two earlier frames, and
+   align the subtitle cues covering that interval. Everything lands in one
+   session directory next to a `capture.json` manifest.
+3. **Routing.** `film_copilot/router.py` scores the learner's question for
+   listening cues against comprehension cues and picks an engine. A mixed
+   question runs both. `--engine` overrides it.
+4. **Analysis.** The selected engine builds its prompt and ships the bundle to a
+   multimodal backend. Reports are printed and saved as Markdown in the session
+   directory.
+
+### Commands
+
+| Command | Purpose |
+| --- | --- |
+| `film-copilot doctor` | Check FFmpeg, VLC connectivity and credentials |
+| `film-copilot status` | Show what VLC is currently playing |
+| `film-copilot capture` | Slice audio/frames/subtitles without calling a model |
+| `film-copilot ask [question]` | Capture and run a diagnostic engine |
+| `film-copilot watch` | Run `ask` whenever a global hotkey is pressed |
+| `film-copilot route <question>` | Show which engine a question would go to |
+| `film-copilot selftest` | Exercise the full pipeline offline |
+
+### Backends
+
+`openai` (and any OpenAI-compatible server such as llama.cpp, vLLM or
+LM Studio), `gemini`, and `mock`. The default is `mock`, which runs the entire
+capture and routing path and reports the bundle it would have uploaded — useful
+for checking subtitle alignment and capture quality before spending tokens.
+Engine 1 needs an audio-capable model, for example `gpt-4o-audio-preview` or
+Gemini; Engine 2 only needs vision.
+
+API keys are read from the environment only. Config files deliberately cannot
+carry them, and `.env` is gitignored.
+
+### Design decisions where the spec left room
+
+- **Engine 2 receives no audio.** The spec lists its inputs as subtitles plus two
+  screenshots, so the acoustic stream is dropped for that engine. This keeps the
+  request small and the model's attention on visual and textual evidence.
+- **Routing is a local keyword scorer, not a model call.** It has to run before
+  the expensive request, it must work offline, and a wrong guess costs nothing
+  because `--engine` overrides it. English and Chinese cues are both recognised.
+- **A CLI over VLC's HTTP interface, not a VLC plugin.** The HTTP interface is
+  the documented, version-stable integration point, and it keeps the capture
+  logic reusable if another player is added later.
+- **12 s acoustic window and three frames** at `0 / -2.5 / -6` seconds, the
+  midpoint of the 10-15 s the spec asks for. Both are configurable.
+- **The media path comes from `playlist.xml`,** because `status.xml` reports only
+  a display title. `--media` overrides it for network streams or when VLC and
+  the copilot see different mount points.
+
+---
+
 ## Project Status
 
-This repository currently contains only the conceptual blueprint, system specification, and core multimodal prompts.
+The local VLC/FFmpeg execution path and both diagnostic engines are implemented
+and covered by tests. Remaining ideas, and contributions that would help most:
 
-**Why is there no implementation code yet?**
-The author is currently focusing their primary efforts on research projects within their university's Haptic Sensing Lab.
+- An overlay or GUI so results appear next to the player instead of a terminal.
+- OCR for bitmap subtitle tracks (PGS/VobSub), which cannot be read as text.
+- Forced alignment so the phonetic engine can point at exact word boundaries.
+- Support for players other than VLC (mpv exposes a comparable IPC interface).
 
-At a fundamental level, the logic of this media plugin (text + audio + vision = contextual grounding) shares the same core principles of multimodal sensor fusion as embodied AI (commands + haptics + vision = physical grounding). The author has decided to prioritize the study and accumulation of these technologies within the laboratory first.
+The author's primary effort remains research within their university's Haptic
+Sensing Lab. At a fundamental level, the logic of this media plugin
+(text + audio + vision = contextual grounding) shares the same core principles of
+multimodal sensor fusion as embodied AI (commands + haptics + vision = physical
+grounding).
 
-This repository serves to publish the complete architectural design and its corresponding timestamp. Developers interested in the project are welcome to submit Pull Requests to implement the local VLC/FFmpeg integration scripts or open Issues to discuss architectural details.
+Pull Requests and Issues discussing architectural details are welcome.
 
 ---
 

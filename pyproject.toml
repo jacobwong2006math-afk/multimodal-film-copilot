@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "film-copilot"
+version = "0.1.0"
+description = "Multimodal Film Copilot: VLC + FFmpeg capture and dual-engine analysis for advanced English learners"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "GPL-3.0-or-later" }
+keywords = ["vlc", "ffmpeg", "language-learning", "multimodal", "subtitles"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Education",
+  "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+  "Programming Language :: Python :: 3",
+  "Topic :: Education",
+  "Topic :: Multimedia :: Video",
+]
+# The core pipeline runs on the standard library only.
+dependencies = []
+
+[project.optional-dependencies]
+hotkey = ["pynput>=1.7"]
+dev = ["pytest>=7", "ruff>=0.4"]
+
+[project.scripts]
+film-copilot = "film_copilot.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/jacobwong2006math-afk/multimodal-film-copilot"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

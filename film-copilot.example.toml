@@ -1,0 +1,50 @@
+# Copy to film-copilot.toml (gitignored) or to
+# ~/.config/film-copilot/config.toml and edit.
+#
+# Precedence: defaults < this file < environment variables < CLI flags.
+# API keys are deliberately NOT readable from this file; they only come from
+# the environment so a config file can never leak a secret into git.
+
+default_engine = "phonetic"
+hotkey = "<ctrl>+<alt>+a"
+
+[vlc]
+host = "127.0.0.1"
+port = 8080
+# Same value you pass to `vlc --http-password`. Prefer the environment
+# variable FILM_COPILOT_VLC_PASSWORD if this file is shared.
+password = ""
+timeout = 4.0
+
+[capture]
+# Length of the acoustic slice ending at the pause point (README: 10-15 s).
+audio_seconds = 12.0
+audio_format = "wav"
+audio_sample_rate = 16000
+# Offsets from the pause point. 0.0 is the paused frame; negatives look back
+# for the "environmental interaction" frames.
+frame_offsets = [0.0, -2.5, -6.0]
+frame_width = 960
+frame_quality = 4
+ffmpeg = "ffmpeg"
+ffprobe = "ffprobe"
+output_dir = "~/.cache/film-copilot/sessions"
+
+[subtitles]
+# Leave unset to auto-discover a sidecar file or demux an embedded track.
+# path = "/movies/scene.en.srt"
+offset_seconds = 0.0
+pad_before = 1.5
+pad_after = 1.0
+# language = "eng"
+encoding = "utf-8"
+
+[llm]
+provider = "mock"
+model = "gpt-4o-audio-preview"
+base_url = "https://api.openai.com/v1"
+api_key_env = "FILM_COPILOT_API_KEY"
+temperature = 0.3
+max_tokens = 1600
+timeout = 120.0
+target_language = "English"
