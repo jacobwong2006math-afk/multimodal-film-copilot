@@ -65,7 +65,7 @@ class Provider:
         raise NotImplementedError
 
     def describe(self) -> str:
-        return f"{self.name}:{self.config.model}"
+        return f"{self.config.provider or self.name}:{self.config.model}"
 
 
 def encode_file(path: Path) -> str:

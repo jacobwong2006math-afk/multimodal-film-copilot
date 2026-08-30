@@ -171,6 +171,7 @@ def write_report(capture: Capture, result: EngineResult, provider: Provider) -> 
         "",
         "---",
         "",
+        "",
     ]
     path.write_text("\n".join(header) + result.answer + "\n", "utf-8")
     return path

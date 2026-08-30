@@ -144,8 +144,16 @@ def make_session_dir(config: CaptureConfig, media_path: Path, pause_time: float)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     slug = "".join(ch if ch.isalnum() or ch in "-_" else "-" for ch in media_path.stem)[:48]
     position = format_timestamp(pause_time).replace(":", "").replace(".", "-")
-    session = config.output_dir.expanduser() / f"{stamp}_{slug or 'media'}_{position}"
-    session.mkdir(parents=True, exist_ok=True)
+    root = config.output_dir.expanduser()
+    name = f"{stamp}_{slug or 'media'}_{position}"
+    session = root / name
+    # Two runs on the same pause point within the same second must not share a
+    # directory, or the second one overwrites the first one's reports.
+    suffix = 2
+    while session.exists():
+        session = root / f"{name}-{suffix}"
+        suffix += 1
+    session.mkdir(parents=True)
     return session
 
 

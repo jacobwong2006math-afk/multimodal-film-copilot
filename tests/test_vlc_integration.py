@@ -95,7 +95,7 @@ class FakeVLC:
         self.port = self._server.server_port
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
 
-    def __enter__(self) -> "FakeVLC":
+    def __enter__(self) -> FakeVLC:
         self._thread.start()
         return self
 

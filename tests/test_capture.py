@@ -101,6 +101,13 @@ def test_capture_writes_a_manifest(clip, tmp_path):
     assert manifest["frames"]
 
 
+def test_repeated_captures_of_one_moment_get_separate_directories(clip, tmp_path):
+    config = CaptureConfig(output_dir=tmp_path, frame_width=160)
+    first = capture_moment(clip, 6.0, config, SubtitleConfig())
+    second = capture_moment(clip, 6.0, config, SubtitleConfig())
+    assert first.session_dir != second.session_dir
+
+
 def test_missing_media_is_a_clear_error(tmp_path):
     with pytest.raises(CaptureError, match="Media file not found"):
         capture_moment(
